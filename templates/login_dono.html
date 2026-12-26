@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ "Entrar no caixa" if tem_senha else "Criar senha do dono" }} — Adega</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:#0d0d0d;
+    color:#f5f1e6;font-size:18px;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+  .cartao{width:100%;max-width:430px;margin:auto;background:#171717;border:2px solid #d4af37;border-radius:20px;
+    padding:28px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+  .emoji{font-size:52px}
+  h1{color:#f5d76e;font-size:28px;margin:8px 0 4px}
+  .sub{color:#b8b2a4;line-height:1.5;margin-bottom:8px}
+  label{display:block;text-align:left;font-weight:800;margin:18px 0 6px}
+  input{width:100%;padding:16px;border-radius:12px;border:1px solid #555;background:#111;
+    color:#f5f1e6;font-size:20px}
+  .btn{width:100%;background:#d4af37;color:#141005;border:none;border-radius:12px;padding:18px;
+    font-size:20px;font-weight:900;cursor:pointer;margin-top:22px}
+  .btn:disabled{opacity:.5}
+  .msg{border-radius:12px;padding:13px;margin-top:16px;display:none;font-size:16px;line-height:1.45;text-align:left}
+  .msg.ok{background:#12351f;border:1px solid #2ecc71;color:#9fe8bb}
+  .msg.erro{background:#3a1414;border:1px solid #e74c3c;color:#ffb3b3}
+  .ajuda{color:#b8b2a4;font-size:15px;line-height:1.55;margin-top:16px;text-align:left}
+  a.voltar{display:inline-block;margin-top:18px;color:#f5d76e;font-weight:700}
+  .empresa{text-align:left;border:2px solid #d4af37;border-radius:16px;padding:16px 14px;margin-top:18px}
+  .empresa h2{color:#f5d76e;font-size:21px}
+  .empresa label{font-size:16px;margin:14px 0 5px}
+  .empresa input{padding:13px;font-size:17px}
+  .cnpj-linha{display:flex;gap:8px;align-items:stretch}
+  .cnpj-linha input{flex:1;min-width:0;font-size:16px;padding:13px 10px}
+  .cnpj-linha button{background:#d4af37;color:#141005;border:none;border-radius:12px;
+    padding:0 16px;font-size:16px;font-weight:900;cursor:pointer}
+  .cnpj-linha button:disabled{opacity:.45}
+  .cidade-uf{display:grid;grid-template-columns:1fr 84px;gap:10px}
+  .resumo-cnpj{color:#c9b48d;font-size:14px;line-height:1.55;margin-top:12px}
+  /* Alternância do primeiro acesso: criar o registro ou, se já fez o
+     registro, entrar pelo login — na mesma tela, sem botão duplicado. */
+  .alternar{display:flex;gap:6px;background:#111;border:1px solid #d4af37;
+    border-radius:14px;padding:5px;margin:16px auto 4px;max-width:560px}
+  .alternar button{flex:1;background:transparent;color:#b8b2a4;border:none;
+    border-radius:10px;padding:13px 8px;font-size:16.5px;font-weight:800;cursor:pointer}
+  .alternar button.ativo{background:#d4af37;color:#141005}
+  .login-box{max-width:430px;margin:18px auto 0;text-align:left;
+    border:2px solid #d4af37;border-radius:16px;padding:18px 16px}
+  .login-box h2{color:#f5d76e;font-size:21px;text-align:center}
+  .oculto{display:none!important}
+  /* Primeiro acesso (cadastro da empresa + criar senha).
+     Abaixo de 1024px: coluna única, como sempre foi (empresa em cima,
+     senha embaixo). A partir de 1024px (desktop/notebook): container
+     largo usando a tela (até 1280px, margem lateral pequena) com duas
+     colunas reais — esquerda cadastro da empresa, direita criar senha —
+     cabeçalho compacto e alturas enxutas pra caber sem rolar em
+     1366x768. O login normal (com senha) continua estreito, sem mudança. */
+  .campo{min-width:0}
+  .senha-box h2{display:none}
+  .resumo-cnpj:empty{display:none}
+  @media (max-width:560px){
+    body{padding:12px}
+    .cartao{padding:24px 16px}
+    .empresa{padding:14px 12px}
+    .cnpj-linha button{padding:0 12px}
+  }
+  @media (min-width:1024px){
+    body:has(.cartao.primeiro-acesso){padding:14px}
+    .cartao.primeiro-acesso{width:calc(100vw - 28px);max-width:1280px;
+      padding:16px 20px 14px;text-align:left;font-size:16px}
+    .cartao.primeiro-acesso .topo{display:flex;align-items:center;gap:12px;
+      flex-wrap:wrap;margin-bottom:12px}
+    .cartao.primeiro-acesso .emoji{font-size:32px;line-height:1}
+    .cartao.primeiro-acesso h1{font-size:25px;margin:0}
+    .cartao.primeiro-acesso .sub{margin:0;font-size:15px;line-height:1.35}
+    .cartao.primeiro-acesso .setup-grid{display:grid;
+      grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);
+      gap:18px;align-items:start}
+    .cartao.primeiro-acesso .empresa{margin-top:0;padding:14px 16px;
+      display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+    .cartao.primeiro-acesso .empresa h2,
+    .cartao.primeiro-acesso .empresa .ajuda,
+    .cartao.primeiro-acesso .empresa .campo.largo,
+    .cartao.primeiro-acesso .resumo-cnpj{grid-column:1/-1}
+    .cartao.primeiro-acesso .empresa h2{font-size:19px}
+    .cartao.primeiro-acesso .ajuda{font-size:13.5px;line-height:1.4;margin-top:8px}
+    .cartao.primeiro-acesso label{font-size:14.5px;margin:10px 0 4px}
+    .cartao.primeiro-acesso input{padding:10px 12px;font-size:16px}
+    .cartao.primeiro-acesso .empresa label{font-size:14.5px;margin:10px 0 4px}
+    .cartao.primeiro-acesso .empresa input{padding:10px 12px;font-size:16px}
+    .cartao.primeiro-acesso .cnpj-linha input{font-size:16px;padding:10px 12px}
+    .cartao.primeiro-acesso .cidade-uf{grid-template-columns:1fr 76px;gap:10px}
+    .cartao.primeiro-acesso .resumo-cnpj{font-size:13px;line-height:1.45;margin-top:10px}
+    .cartao.primeiro-acesso .senha-box{border:2px solid #d4af37;
+      border-radius:16px;padding:14px 16px}
+    .cartao.primeiro-acesso .senha-box h2{display:block;color:#f5d76e;font-size:19px}
+    .cartao.primeiro-acesso .btn{padding:14px;font-size:17px;margin-top:16px}
+    .cartao.primeiro-acesso .msg{padding:10px 12px;margin-top:12px;font-size:14.5px}
+    .cartao.primeiro-acesso a.voltar{margin-top:12px}
+  }
+
+  /* ===== RESPONSIVO DESKTOP 2026-12-19: login normal um pouco mais
+     largo no computador. Primeiro acesso (ja largo, 2 colunas) e
+     celular sem mudanca. ===== */
+  @media (min-width:1024px){
+    .cartao:not(.primeiro-acesso){max-width:560px;padding:38px 44px}
+  }
+</style>
+</head>
+<body>
+<div class="cartao{% if not tem_senha %} primeiro-acesso{% endif %}">
+  <div class="topo">
+  <div class="emoji">🍺</div>
+  <h1>Caixa — Adega</h1>
+  {% if tem_senha %}
+  <p class="sub">🔒 Caixa protegido por senha.<br>Digite a senha do dono pra entrar.</p>
+  </div>
+  <label for="senha">Senha do dono</label>
+  <input id="senha" type="password" autocomplete="current-password" placeholder="Sua senha">
+  <button class="btn" id="btn" onclick="entrar()">🔓 Entrar no caixa</button>
+  <p class="ajuda">Esqueceu a senha? Quem instalou o sistema redefine pela
+  variável de ambiente <b>DONO_SENHA_REDEFINIR</b> no servidor (passo a passo no README).</p>
+  {% else %}
+  <p class="sub" id="subtitulo">👋 <b>Primeiro acesso!</b> Cadastre a empresa e crie a
+  senha do dono. Só você vai saber.</p>
+  </div>
+  <div class="alternar" role="tablist" aria-label="Criar registro ou entrar">
+    <button type="button" role="tab" id="aba-criar" class="ativo"
+            aria-selected="true" onclick="mostrarPainel('criar')">📝 Criar registro</button>
+    <button type="button" role="tab" id="aba-login" aria-selected="false"
+            onclick="mostrarPainel('login')">🔓 Já tenho registro</button>
+  </div>
+  <div class="setup-grid" id="painel-criar">
+  <div class="empresa">
+    <h2>🏪 Cadastro da empresa</h2>
+    <p class="ajuda" style="margin-top:6px">Digite o <b>CNPJ</b> e aperte
+    <b>Buscar</b> pra preencher sozinho (ReceitaWS). Confira/corrija na mão —
+    <b>vale o que ficar nos campos</b>. Se falhar, preencha na mão ou deixe
+    em branco: nada trava. Só salva ao criar a senha.</p>
+    <div class="campo largo"><label for="cadCnpj">CNPJ da empresa</label>
+    <div class="cnpj-linha">
+      <input id="cadCnpj" inputmode="numeric" autocomplete="off"
+             placeholder="00.000.000/0000-00" maxlength="18"
+             value="{{ cadastro.get('cnpj','')|e }}">
+      <button type="button" id="btnBuscarCnpj" onclick="buscarCnpj()">🔎 Buscar</button>
+    </div></div>
+    <div class="campo"><label for="cadNomeFantasia">Nome fantasia</label>
+    <input id="cadNomeFantasia" autocomplete="off" placeholder="Ex.: Adega do Zé"
+           value="{{ cadastro.get('nome_fantasia','')|e }}"></div>
+    <div class="campo"><label for="cadRazaoSocial">Razão social</label>
+    <input id="cadRazaoSocial" autocomplete="off"
+           value="{{ cadastro.get('razao_social','')|e }}"></div>
+    <div class="campo largo"><label for="cadEndereco">Endereço</label>
+    <input id="cadEndereco" autocomplete="off" placeholder="Rua, número, bairro, CEP"
+           value="{{ cadastro.get('endereco','')|e }}"></div>
+    <div class="campo"><div class="cidade-uf">
+      <div><label for="cadMunicipio">Cidade</label>
+        <input id="cadMunicipio" autocomplete="off"
+               value="{{ cadastro.get('municipio','')|e }}"></div>
+      <div><label for="cadUf">UF</label>
+        <input id="cadUf" autocomplete="off" maxlength="2"
+               style="text-transform:uppercase" placeholder="SP"
+               value="{{ cadastro.get('uf','')|e }}"></div>
+    </div></div>
+    <div class="campo"><label for="cadTelefone">Telefone</label>
+    <input id="cadTelefone" inputmode="tel" autocomplete="off"
+           value="{{ cadastro.get('telefone','')|e }}"></div>
+    <div class="campo largo"><label for="cadEmail">E-mail</label>
+    <input id="cadEmail" inputmode="email" autocomplete="off"
+           value="{{ cadastro.get('email','')|e }}"></div>
+    <p class="resumo-cnpj" id="cadResumoCnpj"></p>
+  </div>
+  <div class="senha-box">
+    <h2>🔐 Criar senha do dono</h2>
+    <div class="campo"><label for="senha">Crie uma senha (mínimo 6 caracteres)</label>
+    <input id="senha" type="password" autocomplete="new-password" placeholder="Nova senha"></div>
+    <div class="campo"><label for="confirmar">Digite a senha de novo</label>
+    <input id="confirmar" type="password" autocomplete="new-password" placeholder="Repita a senha"></div>
+    <button class="btn" id="btn" onclick="criarSenha()">✅ Salvar cadastro, criar senha e entrar</button>
+    <p class="ajuda">⚠️ Crie <b>logo depois de instalar</b>, antes de divulgar o
+    endereço: quem abrir esta tela primeiro cria a senha. Dá pra trocar
+    depois na aba Pagamentos.</p>
+    {% if sem_mongo %}
+    <p class="ajuda">ℹ️ Sem MongoDB configurado neste servidor: o registro
+    fica salvo <b>neste servidor</b> (arquivo local) e não some ao recarregar
+    ou reiniciar. Pra produção na hospedagem, configure o <b>MONGO_URI</b> —
+    aí o registro fica no banco.</p>
+    {% endif %}
+    <div class="msg" id="msg"></div>
+    <a class="voltar" href="/cardapio">← Voltar ao cardápio</a>
+  </div>
+  </div>
+  <div class="login-box oculto" id="painel-login">
+    <h2>🔐 Entrar no caixa</h2>
+    <p class="ajuda" style="text-align:center">Já fez o registro? Digite a
+    senha do dono pra entrar.</p>
+    <label for="senha-login">Senha do dono</label>
+    <input id="senha-login" type="password" autocomplete="current-password"
+           placeholder="Sua senha">
+    <button class="btn" id="btn-login" onclick="entrarRegistro()">🔓 Entrar no caixa</button>
+    <div class="msg" id="msg-login"></div>
+    <a class="voltar" href="/cardapio">← Voltar ao cardápio</a>
+  </div>
+  {% endif %}
+  {% if tem_senha %}
+  <div class="msg" id="msg"></div>
+  <a class="voltar" href="/cardapio">← Voltar ao cardápio</a>
+  {% endif %}
+</div>
+<script>
+const DESTINO = {{ destino|tojson }};
+const CADASTRO_INICIAL = {{ cadastro|tojson }};
+const $ = id => document.getElementById(id);
+function mostrar(texto, ok, idMsg) {
+  const m = $(idMsg || "msg"); m.textContent = texto;
+  m.className = "msg " + (ok ? "ok" : "erro"); m.style.display = "block";
+}
+async function enviar(rota, corpo, idBtn, idMsg) {
+  const btn = $(idBtn || "btn"); btn.disabled = true;
+  try {
+    const r = await fetch(rota, { method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(corpo) });
+    const d = await r.json();
+    if (d.ok) { mostrar(d.mensagem || "Entrando...", true, idMsg);
+      setTimeout(() => location.href = d.destino || DESTINO || "/caixa", 350); }
+    else { mostrar(d.erro || "Não deu certo. Tente de novo.", false, idMsg);
+      btn.disabled = false; }
+  } catch (e) {
+    mostrar("Sem conexão com o servidor. Confira a internet e tente de novo.", false, idMsg);
+    btn.disabled = false;
+  }
+}
+function entrar() { enviar("/api/dono/login", { senha: $("senha").value, next: DESTINO }); }
+/* Alternância da tela de registro: criar ou entrar pelo login. */
+function mostrarPainel(qual) {
+  const login = qual === "login";
+  $("painel-criar").classList.toggle("oculto", login);
+  $("painel-login").classList.toggle("oculto", !login);
+  $("aba-criar").classList.toggle("ativo", !login);
+  $("aba-login").classList.toggle("ativo", login);
+  $("aba-criar").setAttribute("aria-selected", String(!login));
+  $("aba-login").setAttribute("aria-selected", String(login));
+  $("subtitulo").innerHTML = login
+    ? "🔒 <b>Já tenho registro.</b> Entre com a senha do dono."
+    : "👋 <b>Primeiro acesso!</b> Cadastre a empresa e crie a senha do dono. Só você vai saber.";
+  (login ? $("senha-login") : $("senha")).focus();
+}
+function entrarRegistro() {
+  enviar("/api/dono/login",
+    { senha: $("senha-login").value, next: DESTINO },
+    "btn-login", "msg-login");
+}
+/* ---------- Cadastro da empresa + CNPJ (ReceitaWS): preenche, manual manda ---------- */
+let cadConsulta = (CADASTRO_INICIAL && CADASTRO_INICIAL.cnpj) ? CADASTRO_INICIAL : null;
+function resumoCadastro(c){
+  const el = $("cadResumoCnpj"); if(!el) return;
+  const partes = [];
+  if(c && c.situacao_cadastral) partes.push("Situação: " + c.situacao_cadastral);
+  if(c && c.simples_optante !== null && c.simples_optante !== undefined)
+    partes.push("Simples Nacional: " + (c.simples_optante ? "optante" : "não optante"));
+  if(c && c.simei_optante !== null && c.simei_optante !== undefined)
+    partes.push("MEI (SIMEI): " + (c.simei_optante ? "optante" : "não optante"));
+  const at = c && c.atividade_principal;
+  if(at && (at.code || at.text))
+    partes.push("Atividade principal: " + [at.code, at.text].filter(Boolean).join(" — "));
+  if(c && c.cnpj_ultima_atualizacao)
+    partes.push("Receita atualizada em " + c.cnpj_ultima_atualizacao);
+  el.textContent = partes.join(" · ");
+}
+function preencherCadastro(c){
+  $("cadCnpj").value = c.cnpj || "";
+  $("cadNomeFantasia").value = c.nome_fantasia || "";
+  $("cadRazaoSocial").value = c.razao_social || "";
+  $("cadEndereco").value = c.endereco || "";
+  $("cadMunicipio").value = c.municipio || "";
+  $("cadUf").value = c.uf || "";
+  $("cadTelefone").value = c.telefone || "";
+  $("cadEmail").value = c.email || "";
+  cadConsulta = c; resumoCadastro(c);
+}
+async function buscarCnpj(){
+  const digitos = $("cadCnpj").value.replace(/\D/g, "");
+  if(digitos.length !== 14){
+    mostrar("CNPJ inválido: digite os 14 números do CNPJ (ou preencha na mão e crie a senha do mesmo jeito).", false);
+    return;
+  }
+  const btn = $("btnBuscarCnpj");
+  btn.disabled = true; btn.textContent = "Buscando…";
+  try{
+    const r = await fetch("/api/config/cnpj/" + digitos); const d = await r.json();
+    if(!d.ok){
+      mostrar("⚠️ " + (d.erro || "Consulta não deu certo.") +
+        " Preencha na mão ou deixe em branco — dá pra criar a senha do mesmo jeito.", false);
+      return;
+    }
+    preencherCadastro(d.empresa);
+    mostrar("✅ CNPJ encontrado! Confira os campos, corrija o que precisar, crie a senha aqui embaixo e confirme — só aí o cadastro salva.", true);
+  }catch(e){
+    mostrar("⚠️ Não consegui consultar agora. Preencha na mão ou deixe em branco — dá pra criar a senha do mesmo jeito.", false);
+  }finally{ btn.disabled = false; btn.textContent = "🔎 Buscar"; }
+}
+function corpoCadastro(){
+  const digitos = $("cadCnpj").value.replace(/\D/g, "");
+  const corpo = {
+    cnpj: digitos,
+    nome_fantasia: $("cadNomeFantasia").value.trim(),
+    razao_social: $("cadRazaoSocial").value.trim(),
+    endereco: $("cadEndereco").value.trim(),
+    municipio: $("cadMunicipio").value.trim(),
+    uf: $("cadUf").value.trim(),
+    telefone: $("cadTelefone").value.trim(),
+    email: $("cadEmail").value.trim(),
+  };
+  /* resumo da consulta só vai junto se o CNPJ continua o mesmo consultado */
+  if(cadConsulta && (cadConsulta.cnpj || "").replace(/\D/g, "") === digitos && digitos){
+    corpo.situacao_cadastral = cadConsulta.situacao_cadastral || "";
+    corpo.simples_optante = cadConsulta.simples_optante;
+    corpo.simei_optante = cadConsulta.simei_optante;
+    corpo.atividade_principal = cadConsulta.atividade_principal || {code:"", text:""};
+    corpo.cnpj_ultima_atualizacao = cadConsulta.cnpj_ultima_atualizacao || "";
+  }
+  return corpo;
+}
+function criarSenha() {
+  enviar("/api/dono/criar-senha",
+    { senha: $("senha").value, confirmar: $("confirmar").value, next: DESTINO,
+      cadastro: corpoCadastro() });
+}
+resumoCadastro(cadConsulta);
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  {% if tem_senha %}entrar();
+  {% else %}if (!$("painel-login").classList.contains("oculto")) entrarRegistro();
+  else if (e.target && e.target.id === "cadCnpj") buscarCnpj();
+  else criarSenha();{% endif %}
+});
+$("senha").focus();
+</script>
+<style>body.modo-claro{background:#fff!important;color:#111!important}body.modo-claro .card,body.modo-claro .painel,body.modo-claro section,body.modo-claro header,body.modo-claro footer{background:#fff!important;color:#111!important;border-color:#ddd!important}body.modo-escuro{background:#0c0c0d!important;color:#f5f5f5!important}body.modo-escuro .card,body.modo-escuro .painel,body.modo-escuro section,body.modo-escuro header,body.modo-escuro footer{background:#17181a!important;color:#f5f5f5!important;border-color:#333!important}#btnTema{position:fixed;right:14px;bottom:14px;z-index:9999;border-radius:999px;padding:10px 14px;border:1px solid #888;background:#fff;color:#111;font-weight:700}</style><button id="btnTema" type="button">☀️ White</button><script>(function(){var t=localStorage.getItem("temaCardapio")||"escuro";function ap(){document.body.classList.toggle("modo-claro",t==="claro");document.body.classList.toggle("modo-escuro",t!=="claro");document.getElementById("btnTema").textContent=t==="claro"?"🌙 Dark":"☀️ White";localStorage.setItem("temaCardapio",t)}document.getElementById("btnTema").onclick=function(){t=t==="claro"?"escuro":"claro";ap()};ap()})();</script></body>
+</html>
